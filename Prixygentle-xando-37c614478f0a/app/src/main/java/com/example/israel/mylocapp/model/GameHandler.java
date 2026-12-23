@@ -1,11 +1,12 @@
 package com.example.israel.mylocapp.model;
 
-import android.view.View;
 import android.widget.TextView;
 
-import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author .: Chukwudum Ekwueme
@@ -14,179 +15,136 @@ import java.util.List;
  */
 public class GameHandler {
 
-    private Game game;
-    private AppUtil appUtil;
+    static final String PLAYER_1_HANDLE = "Player 1";
+    static final String PLAYER_2_HANDLE = "Player 2";
+    static final int NUMBER_POSSIBLE_PLAYS = 9;
+    static final String PLAYER_ONE_KEY = "X";
+    static final String PLAYER_TWO_KEY = "O";
+
+    static final List<String> WINNING_COMBINATIONS = Collections.unmodifiableList(Arrays.asList(
+            "012",
+            "345",
+            "678",
+            "048",
+            "246",
+            "036",
+            "147",
+            "258"
+    ));
+
+    private final Game game;
+    private final AppUtil appUtil;
 
     private boolean isPlayer1Turn;
-    private static String PLAYER_1_HANDLE = "Player 1";
-    private static String PLAYER_2_HANDLE = "Player 2";
-    private static int NUMBER_POSSIBLE_PLAYS = 9;
     private HashMap<String, String> plays;
-    private static String PLAYER_ONE_KEY = "X";
-    private static String PLAYER_TWO_KEY = "O";
 
-    private List<String> winningCombinations;
-
-    public GameHandler(Game game){
-        
-        winningCombinations = new ArrayList<>();
-        winningCombinations.add("012");
-        winningCombinations.add("345");
-        winningCombinations.add("678");
-        winningCombinations.add("048");
-        winningCombinations.add("246");
-        winningCombinations.add("036");
-        winningCombinations.add("147");
-        winningCombinations.add("258");
-        
-        appUtil = new AppUtil(game.getContext());
+    public GameHandler(Game game) {
+        this.appUtil = new AppUtil(game.getContext());
         this.game = game;
+        this.plays = new HashMap<>();
     }
 
-    public void resetGame(){
+    public void resetGame() {
         plays = new HashMap<>();
         isPlayer1Turn = true;
         updateTurnIndicator();
         setUpGameTileOnClickListeners();
-
-
     }
-    
-    public boolean hasPlayerWon(){
 
-        boolean didPlayerWin = false;
-        AppUtil.log("player played");
+    public boolean hasPlayerWon() {
+        String playerKey = isPlayer1Turn ? PLAYER_ONE_KEY : PLAYER_TWO_KEY;
+        return hasPlayerWon(plays, playerKey);
+    }
 
-        String playerKey = (isPlayer1Turn) ? PLAYER_ONE_KEY : PLAYER_TWO_KEY;
-        String allPlayersPlayedTileIndex = "";
-
-        for(String key : plays.keySet()){
-
-            String play = plays.get(key);
-
-            if(playerKey.equalsIgnoreCase(play)){
-                allPlayersPlayedTileIndex+= key;
-            }
-
+    public static boolean hasPlayerWon(Map<String, String> boardPlays, String playerKey) {
+        if (boardPlays == null || playerKey == null) {
+            return false;
         }
 
-        AppUtil.log("players plays" + allPlayersPlayedTileIndex);
-        if(allPlayersPlayedTileIndex.length() < 3){
+        StringBuilder allPlayersPlayedTileIndex = new StringBuilder();
+        for (Map.Entry<String, String> entry : boardPlays.entrySet()) {
+            if (playerKey.equalsIgnoreCase(entry.getValue())) {
+                allPlayersPlayedTileIndex.append(entry.getKey());
+            }
+        }
 
+        String playedTiles = allPlayersPlayedTileIndex.toString();
+        AppUtil.log("players plays" + playedTiles);
+        if (playedTiles.length() < 3) {
             AppUtil.log("nice one, you need to play at least three times to win");
             return false;
         }
-        AppUtil.log("we just got all the players plays now to check if he won");
 
-        for(String winningCombination : winningCombinations){
-
-            boolean combinationMatch = false;
-
-            AppUtil.log("checking if combination "+allPlayersPlayedTileIndex+" is in  : " + winningCombination);
-
+        for (String winningCombination : WINNING_COMBINATIONS) {
             int numberGottenRight = 0;
-
-            for(int i = 0; i < allPlayersPlayedTileIndex.length(); i++){
-
-                char playedIndex = allPlayersPlayedTileIndex.charAt(i);
-
-
-                AppUtil.log("checking if played index : " + playedIndex + " is in the combination " +
-                 winningCombination);
-
-                if(winningCombination.contains(String.valueOf(playedIndex))){
-                    numberGottenRight ++;
-                    AppUtil.log("it is contained ");
-                }else {
-
-                    AppUtil.log("it is not contained");
-                }
-
-                AppUtil.log("number gotten right : " + numberGottenRight);
-                if(numberGottenRight == 3){
-                    AppUtil.log("combination matched");
-                    combinationMatch = true;
-                    break;
+            for (int i = 0; i < playedTiles.length(); i++) {
+                char playedIndex = playedTiles.charAt(i);
+                if (winningCombination.indexOf(playedIndex) >= 0) {
+                    numberGottenRight++;
+                    if (numberGottenRight == 3) {
+                        AppUtil.log("hooray player won");
+                        return true;
+                    }
                 }
             }
-
-            if(combinationMatch){
-                didPlayerWin = true;
-                AppUtil.log("hooray player won");
-                break;
-            }
-
-
         }
-        
-        return didPlayerWin;
+
+        return false;
     }
 
+    public static boolean isDraw(Map<String, String> boardPlays) {
+        if (boardPlays == null || boardPlays.size() < NUMBER_POSSIBLE_PLAYS) {
+            return false;
+        }
+        return !hasPlayerWon(boardPlays, PLAYER_ONE_KEY)
+                && !hasPlayerWon(boardPlays, PLAYER_TWO_KEY);
+    }
 
-    private void setUpGameTileOnClickListeners(){
-
-        //loop through all the keys
-        for(final String key : game.getGameSquaresHashMap().keySet()){
-
-            //make sure every tile is empty
-            game.getGameSquaresHashMap().get(key).setText("");
-
-            //set up onclick listener
+    private void setUpGameTileOnClickListeners() {
+        for (final String key : game.getGameSquaresHashMap().keySet()) {
             final TextView tile = game.getGameSquaresHashMap().get(key);
-            tile.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
+            if (tile == null) {
+                continue;
+            }
 
-                    if(plays.containsKey(key)){
-                        appUtil.showMessage("Tile already selected");
-                        return;
-                    }
-                    //maximum
-                    if(plays.keySet().size() <  NUMBER_POSSIBLE_PLAYS){
-                        String play  = (isPlayer1Turn)? PLAYER_ONE_KEY : PLAYER_TWO_KEY;
-                        tile.setText(play);
-                        plays.put(key, play);
-                        //change turn after playing
-                        if(plays.keySet().size() == NUMBER_POSSIBLE_PLAYS){
+            tile.setText("");
+            tile.setOnClickListener(v -> {
+                if (plays.containsKey(key)) {
+                    appUtil.showMessage("Tile already selected");
+                    return;
+                }
 
-                            appUtil.showMessage("Game has ended, nobody won");
-                        }else {
+                if (plays.size() < NUMBER_POSSIBLE_PLAYS) {
+                    String play = isPlayer1Turn ? PLAYER_ONE_KEY : PLAYER_TWO_KEY;
+                    tile.setText(play);
+                    plays.put(key, play);
 
-                            if(hasPlayerWon()){
-                                String playerWhoWon = (isPlayer1Turn)? "Player 1" : "Player 2";
-
-                                appUtil.showMessage(playerWhoWon + " has won, Hurray");
-                                //reset game
-                                //TODO : please ask if player wants to play again
-                                resetGame();
-
-                            }else {
-
-                                changeTurn();
-
-                            }
-
-                        }
-                    }else{
+                    if (hasPlayerWon()) {
+                        String playerWhoWon = isPlayer1Turn ? PLAYER_1_HANDLE : PLAYER_2_HANDLE;
+                        appUtil.showMessage(playerWhoWon + " has won, Hurray");
+                        resetGame();
+                    } else if (plays.size() == NUMBER_POSSIBLE_PLAYS) {
                         appUtil.showMessage("Game has ended, nobody won");
+                    } else {
+                        changeTurn();
                     }
-
+                } else {
+                    appUtil.showMessage("Game has ended, nobody won");
                 }
             });
-
         }
     }
 
-    private void changeTurn(){
-
+    private void changeTurn() {
         isPlayer1Turn = !isPlayer1Turn;
         updateTurnIndicator();
     }
 
-    private void updateTurnIndicator(){
-
-        if(isPlayer1Turn){
+    private void updateTurnIndicator() {
+        if (isPlayer1Turn) {
             game.getPlayerIndicator().setText(PLAYER_1_HANDLE);
-        }else game.getPlayerIndicator().setText(PLAYER_2_HANDLE);
+        } else {
+            game.getPlayerIndicator().setText(PLAYER_2_HANDLE);
+        }
     }
 }

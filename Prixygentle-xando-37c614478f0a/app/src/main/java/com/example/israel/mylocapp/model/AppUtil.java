@@ -13,25 +13,19 @@ import com.example.israel.mylocapp.MainActivity;
  */
 public class AppUtil {
 
-    private String LOG_HANDLE = "XandO";
+    private final Context context;
 
-    private Context context;
-
-    public AppUtil(Context context){
-
+    public AppUtil(Context context) {
         this.context = context;
     }
 
-    public void showMessage(String message){
-        Toast.makeText(context, message ,
-                Toast.LENGTH_LONG).show();
+    public void showMessage(String message) {
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show();
     }
-    public static void log(String message){
 
-        if(message != null){
-
+    public static void log(String message) {
+        if (message != null) {
             Log.d(MainActivity.LOG_HANDLE, message);
-
         }
     }
 }
